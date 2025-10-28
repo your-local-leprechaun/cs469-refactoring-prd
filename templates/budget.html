@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Budget - Subscription Budget Manager{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Monthly Budget</h2>
+
+    <div class="budget-info">
+        <p class="current-budget">Current Budget: <strong>${{ "%.2f"|format(current_budget) }}</strong></p>
+    </div>
+
+    <form method="POST" action="{{ url_for('budget') }}" class="budget-form">
+        <div class="form-group">
+            <label for="budget">Set Monthly Budget *</label>
+            <input type="number" id="budget" name="budget" step="0.01" min="0" required value="{{ current_budget }}" placeholder="0.00">
+            <small>Enter the maximum amount you want to spend on subscriptions per month</small>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Update Budget</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

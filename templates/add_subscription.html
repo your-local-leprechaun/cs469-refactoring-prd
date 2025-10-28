@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Add Subscription - Subscription Budget Manager{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Add New Subscription</h2>
+
+    <form method="POST" action="{{ url_for('add_subscription') }}" class="subscription-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="name">Subscription Name *</label>
+                <input type="text" id="name" name="name" required placeholder="e.g., Netflix, Spotify">
+            </div>
+
+            <div class="form-group">
+                <label for="cost">Cost *</label>
+                <input type="number" id="cost" name="cost" step="0.01" min="0.01" required placeholder="0.00">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="plan_type">Plan Type *</label>
+                <select id="plan_type" name="plan_type" required>
+                    <option value="monthly">Monthly</option>
+                    <option value="annual">Annual</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="rollover_date">Billing Date (Day of Month) *</label>
+                <input type="number" id="rollover_date" name="rollover_date" min="1" max="31" value="1" required>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="value_rating">Personal Value Rating (1-10) *</label>
+                <input type="number" id="value_rating" name="value_rating" min="1" max="10" required>
+                <small>How much do you enjoy or use this service? (1 = rarely, 10 = essential)</small>
+            </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label>
+                <input type="checkbox" id="shared_plan" name="shared_plan" onchange="toggleSharedUsers()">
+                This is a shared plan
+            </label>
+        </div>
+
+        <div class="form-group" id="shared_users_group" style="display: none;">
+            <label for="shared_users">Number of Users Sharing</label>
+            <input type="number" id="shared_users" name="shared_users" min="1" value="1">
+            <small>Cost will be divided by number of users</small>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Add Subscription</button>
+            <a href="{{ url_for('subscriptions') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleSharedUsers() {
+    const checkbox = document.getElementById('shared_plan');
+    const group = document.getElementById('shared_users_group');
+    const input = document.getElementById('shared_users');
+
+    if (checkbox.checked) {
+        group.style.display = 'block';
+        input.required = true;
+    } else {
+        group.style.display = 'none';
+        input.required = false;
+        input.value = '1';
+    }
+}
+</script>
+{% endblock %}

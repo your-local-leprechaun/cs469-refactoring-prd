@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Subscription Budget Manager{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Welcome, {{ current_user.username }}!</h2>
+
+    <div class="budget-summary">
+        <div class="budget-card">
+            <h3>Monthly Budget</h3>
+            <p class="budget-amount">${{ "%.2f"|format(budget) }}</p>
+            <a href="{{ url_for('budget') }}" class="btn btn-secondary">Update Budget</a>
+        </div>
+        <div class="budget-card">
+            <h3>Total Spending</h3>
+            <p class="budget-amount {% if recommendations.over_budget %}over-budget{% endif %}">
+                ${{ "%.2f"|format(recommendations.total_cost) }}
+            </p>
+            {% if recommendations.over_budget %}
+                <p class="warning">Over budget by ${{ "%.2f"|format(recommendations.total_cost - budget) }}</p>
+            {% endif %}
+        </div>
+        <div class="budget-card">
+            <h3>Budget Remaining</h3>
+            <p class="budget-amount {% if recommendations.budget_remaining < 0 %}over-budget{% endif %}">
+                ${{ "%.2f"|format(recommendations.budget_remaining) }}
+            </p>
+        </div>
+    </div>
+
+    {% if not recommendations.ranked_subscriptions %}
+        <div class="empty-state">
+            <h3>No subscriptions yet</h3>
+            <p>Start by adding your first subscription to get personalized recommendations.</p>
+            <a href="{{ url_for('add_subscription') }}" class="btn btn-primary">Add Subscription</a>
+        </div>
+    {% else %}
+        <div class="recommendations">
+            <h3>Recommendations</h3>
+
+            {% if recommendations.keep %}
+                <div class="recommendation-section">
+                    <h4 class="keep-header">Keep These Subscriptions (Within Budget)</h4>
+                    <div class="subscription-list">
+                        {% for sub in recommendations.keep %}
+                            <div class="subscription-item keep">
+                                <div class="sub-name">{{ sub.name }}</div>
+                                <div class="sub-details">
+                                    <span class="sub-cost">${{ "%.2f"|format(sub.monthly_cost) }}/month</span>
+                                    <span class="sub-value">Value: {{ sub.value_rating }}/10</span>
+                                    <span class="sub-efficiency">Efficiency: {{ "%.2f"|format(sub.value_efficiency) }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if recommendations.cancel %}
+                <div class="recommendation-section">
+                    <h4 class="cancel-header">Consider Cancelling (Over Budget)</h4>
+                    <div class="subscription-list">
+                        {% for sub in recommendations.cancel %}
+                            <div class="subscription-item cancel">
+                                <div class="sub-name">{{ sub.name }}</div>
+                                <div class="sub-details">
+                                    <span class="sub-cost">${{ "%.2f"|format(sub.monthly_cost) }}/month</span>
+                                    <span class="sub-value">Value: {{ sub.value_rating }}/10</span>
+                                    <span class="sub-efficiency">Efficiency: {{ "%.2f"|format(sub.value_efficiency) }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if annual_savings %}
+            <div class="savings-section">
+                <h3>Potential Annual Savings</h3>
+                <p>Consider switching these monthly subscriptions to annual plans:</p>
+                <div class="savings-list">
+                    {% for suggestion in annual_savings %}
+                        <div class="savings-item">
+                            <div class="savings-name">{{ suggestion.subscription }}</div>
+                            <div class="savings-details">
+                                <span>Current: ${{ "%.2f"|format(suggestion.current_monthly) }}/month</span>
+                                <span class="savings-amount">Save ~${{ "%.2f"|format(suggestion.estimated_annual_savings) }}/year</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="action-buttons">
+            <a href="{{ url_for('subscriptions') }}" class="btn btn-secondary">Manage Subscriptions</a>
+            <a href="{{ url_for('add_subscription') }}" class="btn btn-primary">Add Subscription</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

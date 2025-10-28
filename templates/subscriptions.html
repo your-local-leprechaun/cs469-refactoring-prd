@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Subscriptions - Subscription Budget Manager{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h2>Your Subscriptions</h2>
+        <a href="{{ url_for('add_subscription') }}" class="btn btn-primary">Add Subscription</a>
+    </div>
+
+    {% if not subscriptions %}
+        <div class="empty-state">
+            <h3>No subscriptions yet</h3>
+            <p>Add your first subscription to start tracking your spending.</p>
+            <a href="{{ url_for('add_subscription') }}" class="btn btn-primary">Add Subscription</a>
+        </div>
+    {% else %}
+        <div class="subscriptions-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Cost</th>
+                        <th>Plan</th>
+                        <th>Monthly Cost</th>
+                        <th>Value</th>
+                        <th>Efficiency</th>
+                        <th>Rollover</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in subscriptions %}
+                        <tr>
+                            <td class="sub-name-cell">
+                                {{ sub.name }}
+                                {% if sub.shared_plan %}
+                                    <span class="badge">Shared ({{ sub.shared_users }} users)</span>
+                                {% endif %}
+                            </td>
+                            <td>${{ "%.2f"|format(sub.cost) }}</td>
+                            <td>
+                                <span class="badge badge-{{ sub.plan_type }}">{{ sub.plan_type|capitalize }}</span>
+                            </td>
+                            <td class="highlight">${{ "%.2f"|format(sub.monthly_cost) }}</td>
+                            <td>
+                                <div class="value-rating">
+                                    <span class="rating-value">{{ sub.value_rating }}</span>/10
+                                </div>
+                            </td>
+                            <td class="efficiency-cell">{{ "%.2f"|format(sub.value_efficiency) }}</td>
+                            <td>Day {{ sub.rollover_date }}</td>
+                            <td class="actions-cell">
+                                <a href="{{ url_for('edit_subscription', sub_id=sub.id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                                <form method="POST" action="{{ url_for('delete_subscription', sub_id=sub.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete {{ sub.name }}?')">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="subscriptions-summary">
+            <p><strong>Total Subscriptions:</strong> {{ subscriptions|length }}</p>
+            <p><strong>Total Monthly Cost:</strong> ${{ "%.2f"|format(subscriptions|sum(attribute='monthly_cost')) }}</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

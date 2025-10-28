@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Subscription - Subscription Budget Manager{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2>Edit Subscription: {{ subscription.name }}</h2>
+
+    <form method="POST" action="{{ url_for('edit_subscription', sub_id=subscription.id) }}" class="subscription-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="name">Subscription Name *</label>
+                <input type="text" id="name" name="name" required value="{{ subscription.name }}">
+            </div>
+
+            <div class="form-group">
+                <label for="cost">Cost *</label>
+                <input type="number" id="cost" name="cost" step="0.01" min="0.01" required value="{{ subscription.cost }}">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="plan_type">Plan Type *</label>
+                <select id="plan_type" name="plan_type" required>
+                    <option value="monthly" {% if subscription.plan_type == 'monthly' %}selected{% endif %}>Monthly</option>
+                    <option value="annual" {% if subscription.plan_type == 'annual' %}selected{% endif %}>Annual</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="rollover_date">Billing Date (Day of Month) *</label>
+                <input type="number" id="rollover_date" name="rollover_date" min="1" max="31" value="{{ subscription.rollover_date }}" required>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="value_rating">Personal Value Rating (1-10) *</label>
+                <input type="number" id="value_rating" name="value_rating" min="1" max="10" required value="{{ subscription.value_rating }}">
+                <small>How much do you enjoy or use this service? (1 = rarely, 10 = essential)</small>
+            </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label>
+                <input type="checkbox" id="shared_plan" name="shared_plan" onchange="toggleSharedUsers()" {% if subscription.shared_plan %}checked{% endif %}>
+                This is a shared plan
+            </label>
+        </div>
+
+        <div class="form-group" id="shared_users_group" {% if not subscription.shared_plan %}style="display: none;"{% endif %}>
+            <label for="shared_users">Number of Users Sharing</label>
+            <input type="number" id="shared_users" name="shared_users" min="1" value="{{ subscription.shared_users }}">
+            <small>Cost will be divided by number of users</small>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Update Subscription</button>
+            <a href="{{ url_for('subscriptions') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleSharedUsers() {
+    const checkbox = document.getElementById('shared_plan');
+    const group = document.getElementById('shared_users_group');
+    const input = document.getElementById('shared_users');
+
+    if (checkbox.checked) {
+        group.style.display = 'block';
+        input.required = true;
+    } else {
+        group.style.display = 'none';
+        input.required = false;
+        input.value = '1';
+    }
+}
+</script>
+{% endblock %}
