@@ -59,38 +59,35 @@ def register():
     """User registration page."""
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
-
     if request.method == 'POST':
-        username = request.form.get('username', '').strip()
-        password = request.form.get('password', '')
-        confirm_password = request.form.get('confirm_password', '')
+        u = request.form.get('username', '').strip()
+        p = request.form.get('password', '')
+        cp = request.form.get('confirm_password', '')
 
-        # Validation
-        if not username or not password:
-            flash('Username and password are required.', 'error')
+        # Declarative validators: each is (predicate, message)
+        validators = [
+            (lambda u,p,cp: bool(u and p), 'Username and password are required.'),
+            (lambda u,p,cp: len(u) >= 3, 'Username must be at least 3 characters long.'),
+            (lambda u,p,cp: len(p) >= 6, 'Password must be at least 6 characters long.'),
+            (lambda u,p,cp: p == cp, 'Passwords do not match.'),
+        ]
+
+        errors = [msg for pred, msg in validators if not pred(u, p, cp)]
+
+        if not errors and db.get_user(u):
+            errors.append('Username already exists.')
+
+        if errors:
+            for e in errors:
+                flash(e, 'error')
             return render_template('register.html')
 
-        if len(username) < 3:
-            flash('Username must be at least 3 characters long.', 'error')
+        if db.create_user(u, p) is None:
+            flash('Unable to create account. Try a different username.', 'error')
             return render_template('register.html')
 
-        if len(password) < 6:
-            flash('Password must be at least 6 characters long.', 'error')
-            return render_template('register.html')
-
-        if password != confirm_password:
-            flash('Passwords do not match.', 'error')
-            return render_template('register.html')
-
-        # Create user
-        user_id = db.create_user(username, password)
-
-        if user_id:
-            flash('Registration successful! Please log in.', 'success')
-            return redirect(url_for('login'))
-        else:
-            flash('Username already exists. Please choose a different username.', 'error')
-            return render_template('register.html')
+        flash('Registration successful! Please log in.', 'success')
+        return redirect(url_for('login'))
 
     return render_template('register.html')
 
