@@ -59,38 +59,35 @@ def register():
     """User registration page."""
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
-
     if request.method == 'POST':
-        username = request.form.get('username', '').strip()
-        password = request.form.get('password', '')
-        confirm_password = request.form.get('confirm_password', '')
+        u = request.form.get('username', '').strip()
+        p = request.form.get('password', '')
+        cp = request.form.get('confirm_password', '')
 
-        # Validation
-        if not username or not password:
-            flash('Username and password are required.', 'error')
+        # Declarative validators: each is (predicate, message)
+        validators = [
+            (lambda u,p,cp: bool(u and p), 'Username and password are required.'),
+            (lambda u,p,cp: len(u) >= 3, 'Username must be at least 3 characters long.'),
+            (lambda u,p,cp: len(p) >= 6, 'Password must be at least 6 characters long.'),
+            (lambda u,p,cp: p == cp, 'Passwords do not match.'),
+        ]
+
+        errors = [msg for pred, msg in validators if not pred(u, p, cp)]
+
+        if not errors and db.get_user(u):
+            errors.append('Username already exists.')
+
+        if errors:
+            for e in errors:
+                flash(e, 'error')
             return render_template('register.html')
 
-        if len(username) < 3:
-            flash('Username must be at least 3 characters long.', 'error')
+        if db.create_user(u, p) is None:
+            flash('Unable to create account. Try a different username.', 'error')
             return render_template('register.html')
 
-        if len(password) < 6:
-            flash('Password must be at least 6 characters long.', 'error')
-            return render_template('register.html')
-
-        if password != confirm_password:
-            flash('Passwords do not match.', 'error')
-            return render_template('register.html')
-
-        # Create user
-        user_id = db.create_user(username, password)
-
-        if user_id:
-            flash('Registration successful! Please log in.', 'success')
-            return redirect(url_for('login'))
-        else:
-            flash('Username already exists. Please choose a different username.', 'error')
-            return render_template('register.html')
+        flash('Registration successful! Please log in.', 'success')
+        return redirect(url_for('login'))
 
     return render_template('register.html')
 
@@ -310,6 +307,55 @@ def delete_subscription(sub_id):
         flash(f'Subscription "{subscription["name"]}" deleted successfully!', 'success')
     else:
         flash('Failed to delete subscription.', 'error')
+
+    return redirect(url_for('subscriptions'))
+
+
+@app.route('/subscription/duplicate/<int:sub_id>', methods=['POST'])
+@login_required
+def duplicate_subscription(sub_id):
+    """Duplicate an existing subscription for the current user.
+
+    Creates a copy with a unique name (appends (copy), (copy 2), ... when needed).
+    """
+    subscription = db.get_subscription(sub_id, current_user.id)
+    if not subscription:
+        flash('Subscription not found.', 'error')
+        return redirect(url_for('subscriptions'))
+
+    orig_name = subscription['name']
+
+    # Collect existing names (lowercased) to pick a unique copy name
+    existing = {s['name'].lower() for s in db.get_subscriptions(current_user.id)}
+
+    def unique_name(base):
+        if base.lower() not in existing:
+            return base
+        i = 1
+        while True:
+            candidate = f"{base} (copy)" if i == 1 else f"{base} (copy {i})"
+            if candidate.lower() not in existing:
+                return candidate
+            i += 1
+
+    new_name = unique_name(orig_name)
+
+    sub_id_new = db.add_subscription(
+        current_user.id,
+        new_name,
+        subscription['cost'],
+        subscription['plan_type'],
+        subscription['value_rating'],
+        subscription.get('rollover_date', 1),
+        bool(subscription.get('shared_plan', False)),
+        subscription.get('shared_users', 1)
+    )
+
+    if sub_id_new:
+        flash(f'Subscription "{new_name}" duplicated successfully!', 'success')
+    else:
+        # This should be rare because we generated a unique name, but handle gracefully.
+        flash('Failed to duplicate subscription. Please try again.', 'error')
 
     return redirect(url_for('subscriptions'))
 
